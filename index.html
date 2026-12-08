@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horas de Service — Tibia</title>
+<style>
+  :root{
+    --bg:#14110d; --card:#1f1a14; --card2:#28211a; --line:#3a3026;
+    --text:#ece3d4; --muted:#a8987f; --gold:#e0b04a; --gold2:#b8862b;
+    --green:#5fbf6a; --red:#d9614c;
+  }
+  *{box-sizing:border-box;min-width:0}
+  body{margin:0;font:16px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);overflow-x:clip}
+  header{padding:24px 20px 8px;max-width:1000px;margin:auto}
+  h1{margin:0 0 4px;font-size:1.6rem;color:var(--gold)}
+  .sub{color:var(--muted);font-size:.9rem;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .live{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+  .live.on{color:var(--green)} .live.on .dot{background:var(--green);animation:pulse 2s infinite}
+  .live.err{color:var(--red)} .live.err .dot{background:var(--red)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,191,106,.6)}70%{box-shadow:0 0 0 7px rgba(95,191,106,0)}100%{box-shadow:0 0 0 0 rgba(95,191,106,0)}}
+  @media (prefers-reduced-motion:reduce){.live.on .dot{animation:none}}
+  main{max-width:1000px;margin:auto;padding:12px 20px 60px}
+  .resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .kpi .l{color:var(--muted);font-size:.8rem}
+  .kpi .v{font-size:1.5rem;font-weight:700;margin-top:4px;white-space:nowrap}
+  .gold{color:var(--gold)} .green{color:var(--green)} .red{color:var(--red)}
+  .barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+  .barra label{color:var(--muted);font-size:.9rem}
+  button,input{font:inherit;font-size:16px}
+  button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+  button:hover{border-color:var(--gold2)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  button.pri{background:var(--gold2);color:#1a140b;border-color:var(--gold2);font-weight:600}
+  button.pri:hover{background:var(--gold)}
+  button.x{background:none;border:none;color:var(--muted);padding:4px 8px;min-height:32px}
+  button.x:hover,button.x.conf{color:var(--red)}
+  button:disabled{opacity:.5;cursor:default}
+  input{background:#120f0b;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 8px}
+  .aviso{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.92rem;display:none}
+  .aviso.show{display:block} .aviso.erro{border-color:var(--red);color:#f3b3a7}
+  .mes{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;overflow:hidden}
+  .mes.atual{border-color:var(--gold2)}
+  .mes-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;width:100%;background:none;border:0;border-radius:0;text-align:left;flex-wrap:wrap}
+  .mes-head h2{margin:0;font-size:1.15rem}
+  .tag{font-size:.72rem;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;font-weight:500}
+  .tag.atual{background:var(--gold2);color:#1a140b}
+  .tag.pago{background:#234a28;color:var(--green)}
+  .tag.pend{background:#4a2a23;color:var(--red)}
+  .tot{display:flex;gap:18px;color:var(--muted);font-size:.92rem;white-space:nowrap}
+  .tot b{color:var(--text)} .tot b.tc{color:var(--gold)}
+  .mes-body{padding:0 16px 16px;display:none}
+  .mes.aberto .mes-body{display:block}
+  .seta{display:inline-block;transition:transform .2s;color:var(--muted)}
+  .mes.aberto .seta{transform:rotate(90deg)}
+  table{width:100%;border-collapse:collapse;margin-top:6px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);font-size:.92rem}
+  th{color:var(--muted);font-weight:500;font-size:.8rem}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  td.tc{color:var(--gold);font-weight:600}
+  td.quem{color:var(--muted);font-size:.85rem}
+  tr.novo{animation:flash 1.6s ease-out}
+  @keyframes flash{from{background:rgba(224,176,74,.25)}to{background:transparent}}
+  .vazio{color:var(--muted);padding:14px 6px;font-style:italic}
+  form.add{display:grid;grid-template-columns:160px 110px 1fr auto;gap:8px;margin-top:12px}
+  .pago-linha{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--muted);font-size:.9rem}
+  .pago-linha input{width:20px;height:20px;accent-color:var(--green)}
+  .ocupado{opacity:.6;pointer-events:none}
+  @media (max-width:640px){
+    form.add{grid-template-columns:1fr 1fr} form.add input[name=obs]{grid-column:1/-1}
+    td.quem,th.quem{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>⚔️ Horas de Service</h1>
+  <div class="sub">
+    <span>1 hora = <b class="gold" id="taxaTxt">125</b> Tibia Coins</span>
+    <span class="live" id="live"><span class="dot"></span><span id="liveTxt">Conectando…</span></span>
+  </div>
+</header>
+<main>
+  <section class="resumo" id="resumo"></section>
+  <div class="aviso" id="aviso"></div>
+
+  <div class="barra">
+    <label>Seu nome: <input type="text" id="nome" maxlength="40" placeholder="ex: Gab" style="width:140px"></label>
+    <label>TC por hora: <input type="number" id="taxa" min="1" step="1" style="width:90px"></label>
+    <button id="addMes">+ Adicionar mês</button>
+  </div>
+
+  <div id="meses"></div>
+</main>
+
+<script>
+{
+// URL do App da Web do Apps Script (Implantar > Nova implantação > App da Web)
+const API_URL = '';
+const INTERVALO = 5000; // de quanto em quanto tempo busca mudanças (ms)
+
+const MESES_PT = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const fmt = n => Number(n || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const pad = n => String(n).padStart(2, '0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoje = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const mesAtual = () => hoje().slice(0, 7);
+const nomeMes = k => { const [a, m] = k.split('-').map(Number); return `${MESES_PT[m - 1]} ${a}`; };
+const $ = id => document.getElementById(id);
+
+let dados = null;          // {taxa, meses:{"2026-12":{pago, entradas:[{linha,data,horas,obs,autor}]}}}
+let ultimoJson = '';
+let ocupado = false;       // escrevendo agora: pausa a busca
+let ultimaOk = 0;
+let confirmarDel = null;
+const abertos = new Set([mesAtual()]);
+const vistos = new Set();
+let primeira = true;
+
+try { $('nome').value = localStorage.getItem('servico-nome') || ''; } catch(e){}
+$('nome').addEventListener('change', e => { try { localStorage.setItem('servico-nome', e.target.value.trim()); } catch(_){} });
+
+function aviso(txt, erro){
+  const a = $('aviso');
+  a.textContent = txt || '';
+  a.className = 'aviso' + (txt ? ' show' : '') + (erro ? ' erro' : '');
+}
+function setLive(cls, txt){ $('live').className = 'live ' + cls; $('liveTxt').textContent = txt; }
+
+// ---------- servidor ----------
+async function buscar(){
+  if (ocupado || document.hidden) return;
+  try {
+    const r = await fetch(API_URL, { cache: 'no-store' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro);
+    if (!ocupado) aplicar(j.dados);
+  } catch(e){
+    setLive('err', 'Sem conexão — tentando de novo');
+  }
+}
+async function enviar(corpo){
+  ocupado = true;
+  document.body.classList.add('ocupado');
+  try {
+    // text/plain evita a checagem CORS (preflight) que o Apps Script não responde
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(corpo), headers: { 'Content-Type': 'text/plain;charset=utf-8' } });
+    const j = await r.json();
+    if (!j.ok) { aviso('Não deu: ' + j.erro, true); return false; }
+    aviso('');
+    aplicar(j.dados);
+    return true;
+  } catch(e){
+    aviso('Não consegui falar com a planilha. Tente de novo.', true);
+    return false;
+  } finally {
+    ocupado = false;
+    document.body.classList.remove('ocupado');
+  }
+}
+function aplicar(d){
+  ultimaOk = Date.now();
+  setLive('on', 'Ao vivo');
+  const s = JSON.stringify(d);
+  if (s === ultimoJson) return;   // nada mudou
+  ultimoJson = s; dados = d;
+  render();
+}
+
+// ---------- tela ----------
+const idEntrada = (k, e) => `${k}|${e.linha}|${e.data}|${e.horas}|${e.obs}`;
+
+function render(){
+  if (!dados) return;
+  const taxa = dados.taxa;
+  $('taxaTxt').textContent = fmt(taxa);
+  if (document.activeElement !== $('taxa')) $('taxa').value = taxa;
+  const ks = Object.keys(dados.meses).sort();
+  const atual = mesAtual();
+  const horas = k => dados.meses[k].entradas.reduce((s, e) => s + Number(e.horas || 0), 0);
+
+  let hTot = 0, pago = 0, pend = 0;
+  ks.forEach(k => { const h = horas(k); hTot += h; if (dados.meses[k].pago) pago += h * taxa; else pend += h * taxa; });
+  const hAt = dados.meses[atual] ? horas(atual) : 0;
+  $('resumo').innerHTML = `
+    <div class="kpi"><div class="l">Horas deste mês</div><div class="v">${fmt(hAt)} h</div></div>
+    <div class="kpi"><div class="l">TC deste mês</div><div class="v gold">${fmt(hAt * taxa)}</div></div>
+    <div class="kpi"><div class="l">TC a pagar (total)</div><div class="v red">${fmt(pend)}</div></div>
+    <div class="kpi"><div class="l">TC já pago</div><div class="v green">${fmt(pago)}</div></div>
+    <div class="kpi"><div class="l">Horas no total</div><div class="v">${fmt(hTot)} h</div></div>`;
+
+  $('meses').innerHTML = ks.map(k => {
+    const m = dados.meses[k], h = horas(k);
+    const lista = [...m.entradas].sort((a, b) => a.data.localeCompare(b.data) || a.linha - b.linha);
+    const status = h === 0 ? '' : m.pago ? '<span class="tag pago">pago</span>' : '<span class="tag pend">a pagar</span>';
+    const linhas = lista.map(e => {
+      const id = idEntrada(k, e);
+      const novo = !primeira && !vistos.has(id);
+      const conf = confirmarDel === id;
+      return `<tr class="${novo ? 'novo' : ''}">
+        <td>${esc(e.data.split('-').reverse().join('/'))}</td>
+        <td class="num">${fmt(e.horas)}</td>
+        <td class="num tc">${fmt(e.horas * taxa)}</td>
+        <td>${esc(e.obs)}</td>
+        <td class="quem">${esc(e.autor || '—')}</td>
+        <td class="num"><button class="x ${conf ? 'conf' : ''}" data-del="${esc(id)}" title="Apagar">${conf ? 'Apagar?' : '✕'}</button></td>
+      </tr>`;
+    }).join('');
+    const padrao = k === atual ? hoje() : `${k}-01`;
+    return `<section class="mes ${abertos.has(k) ? 'aberto' : ''} ${k === atual ? 'atual' : ''}">
+      <button class="mes-head" data-toggle="${k}" aria-expanded="${abertos.has(k)}">
+        <h2><span class="seta">▶</span> ${nomeMes(k)}${k === atual ? '<span class="tag atual">atual</span>' : ''}${status}</h2>
+        <span class="tot"><span><b>${fmt(h)}</b> h</span><span><b class="tc">${fmt(h * taxa)}</b> TC</span></span>
+      </button>
+      <div class="mes-body">
+        ${lista.length ? `<table><thead><tr><th>Data</th><th class="num">Horas</th><th class="num">TC</th><th>Observação</th><th class="quem">Anotado por</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
+          : '<div class="vazio">Nenhuma hora anotada ainda.</div>'}
+        <form class="add" data-mes="${k}">
+          <input type="date" name="data" required value="${padrao}" min="${k}-01" max="${k}-31" aria-label="Data">
+          <input type="number" name="horas" min="0.25" step="0.25" placeholder="Horas" required aria-label="Horas">
+          <input type="text" name="obs" maxlength="200" placeholder="Observação (ex: hunt Soul War)" aria-label="Observação">
+          <button class="pri" type="submit">Adicionar</button>
+        </form>
+        <label class="pago-linha"><input type="checkbox" data-pago="${k}" ${m.pago ? 'checked' : ''}> Mês pago ao serviceiro</label>
+      </div>
+    </section>`;
+  }).join('');
+  ks.forEach(k => dados.meses[k].entradas.forEach(e => vistos.add(idEntrada(k, e))));
+  primeira = false;
+}
+
+// ---------- ações ----------
+$('meses').addEventListener('click', async ev => {
+  const t = ev.target.closest('[data-toggle],[data-del]');
+  if (!t) return;
+  if (t.dataset.toggle){ const k = t.dataset.toggle; abertos.has(k) ? abertos.delete(k) : abertos.add(k); render(); return; }
+  const id = t.dataset.del;
+  if (confirmarDel !== id){
+    confirmarDel = id; render();
+    setTimeout(() => { if (confirmarDel === id){ confirmarDel = null; render(); } }, 4000);
+    return;
+  }
+  confirmarDel = null;
+  const [mes, linha, data, horas] = id.split('|');
+  await enviar({ acao: 'del', mes, linha: Number(linha), data, horas: Number(horas) });
+});
+
+$('meses').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = new FormData(ev.target);
+  const data = String(f.get('data') || '');
+  const horas = Number(f.get('horas'));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !(horas > 0)) return;
+  const mes = data.slice(0, 7);
+  if (!dados.meses[mes]) { aviso('Esse mês ainda não existe. Use "+ Adicionar mês".', true); return; }
+  const autor = $('nome').value.trim();
+  if (!autor) { aviso('Escreva seu nome no campo "Seu nome" antes de anotar.', true); $('nome').focus(); return; }
+  abertos.add(mes);
+  const ok = await enviar({ acao: 'add', mes, data, horas, obs: String(f.get('obs') || '').trim(), autor });
+  if (ok) ev.target.reset();
+});
+
+$('meses').addEventListener('change', ev => {
+  const k = ev.target.dataset.pago; if (!k) return;
+  enviar({ acao: 'pago', mes: k, valor: ev.target.checked });
+});
+
+let timerTaxa = null;
+$('taxa').addEventListener('input', ev => {
+  clearTimeout(timerTaxa);
+  timerTaxa = setTimeout(() => {
+    const v = Number(ev.target.value);
+    if (v > 0 && dados && v !== dados.taxa) enviar({ acao: 'taxa', valor: v });
+  }, 800);
+});
+
+$('addMes').onclick = () => {
+  const ks = Object.keys(dados?.meses || {}).sort();
+  if (!ks.length) return;
+  const [a, m] = ks[ks.length - 1].split('-').map(Number);
+  const x = new Date(a, m, 1);
+  const k = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`;
+  abertos.add(k);
+  enviar({ acao: 'addMes', mes: k });
+};
+
+// ---------- ao vivo ----------
+if (!API_URL){
+  setLive('err', 'Não configurado');
+  aviso('Falta colar a URL do Apps Script em API_URL no index.html.', true);
+} else {
+  buscar();
+  setInterval(buscar, INTERVALO);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
+  setInterval(() => { if (ultimaOk && Date.now() - ultimaOk > 30000) setLive('err', 'Sem atualizar há mais de 30 s'); }, 5000);
+}
+}
+</script>
+</body>
+</html>
