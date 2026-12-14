@@ -163,7 +163,7 @@ async function enviar(corpo){
 function aplicar(d){
   ultimaOk = Date.now();
   setLive('on', 'Ao vivo');
-  const s = JSON.stringify(d);
+  const s = JSON.stringify({ taxa: d.taxa, meses: d.meses }); // ignora o carimbo de hora
   if (s === ultimoJson) return;   // nada mudou
   ultimoJson = s; dados = d;
   render();
@@ -191,6 +191,9 @@ function render(){
     <div class="kpi"><div class="l">TC já pago</div><div class="v green">${fmt(pago)}</div></div>
     <div class="kpi"><div class="l">Horas no total</div><div class="v">${fmt(hTot)} h</div></div>`;
 
+  const rascunho = {};
+  document.querySelectorAll('form.add').forEach(f => { rascunho[f.dataset.mes] = { data: f.data.value, horas: f.horas.value, obs: f.obs.value }; });
+  const foco = document.activeElement?.closest?.('form.add') ? [document.activeElement.closest('form.add').dataset.mes, document.activeElement.name] : null;
   $('meses').innerHTML = ks.map(k => {
     const m = dados.meses[k], h = horas(k);
     const lista = [...m.entradas].sort((a, b) => a.data.localeCompare(b.data) || a.linha - b.linha);
@@ -227,6 +230,8 @@ function render(){
       </div>
     </section>`;
   }).join('');
+  document.querySelectorAll('form.add').forEach(f => { const r = rascunho[f.dataset.mes]; if (r) { f.data.value = r.data; f.horas.value = r.horas; f.obs.value = r.obs; } });
+  if (foco) document.querySelector(`form.add[data-mes="${foco[0]}"] [name="${foco[1]}"]`)?.focus();
   ks.forEach(k => dados.meses[k].entradas.forEach(e => vistos.add(idEntrada(k, e))));
   primeira = false;
 }
@@ -259,7 +264,7 @@ $('meses').addEventListener('submit', async ev => {
   if (!autor) { aviso('Escreva seu nome no campo "Seu nome" antes de anotar.', true); $('nome').focus(); return; }
   abertos.add(mes);
   const ok = await enviar({ acao: 'add', mes, data, horas, obs: String(f.get('obs') || '').trim(), autor });
-  if (ok) ev.target.reset();
+  if (ok) document.querySelector(`form.add[data-mes="${mes}"]`)?.reset(); // o form foi redesenhado
 });
 
 $('meses').addEventListener('change', ev => {
